@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grille d'analyse rapide — 4x4 (FIFA/Virtual)</title>
+  <style>
+    :root{
+      --bg:#0e0f12; --card:#16181d; --muted:#8b93a6; --text:#e6e9f2; --accent:#00e5b0;
+      --danger:#ff5577; --ok:#71f79f;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    .wrap{max-width:880px;margin:0 auto;padding:18px}
+    h1{font-size:clamp(20px,4vw,30px);text-align:center;margin:6px 0 14px}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:760px){.grid{grid-template-columns:1.2fr 1fr}}
+    .card{background:var(--card);border:1px solid #21242c;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    label{font-size:12px;color:var(--muted);display:block;margin:4px 0}
+    input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1116;color:var(--text);font-size:14px}
+    input::placeholder{color:#5d6578}
+    .btn{width:100%;padding:12px 14px;border-radius:12px;border:none;font-weight:700;cursor:pointer;font-size:16px;background:var(--accent);color:#02130e;transition:transform .05s ease}
+    .btn:active{transform:scale(.99)}
+    .muted{color:var(--muted)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#0f1319;border:1px solid #21242c;color:var(--muted);font-size:12px;margin:0 6px 6px 0}
+    .tag{display:inline-block;padding:6px 10px;border-radius:999px;background:#0f1612;border:1px solid #1f2a27;color:#7be2c7;font-size:12px;margin:0 6px 6px 0}
+    .result h2{margin:0 0 8px}
+    .scores{display:flex;flex-wrap:wrap;gap:8px}
+    .score{background:#0f1218;border:1px solid #242a36;border-radius:14px;padding:10px 12px;font-weight:800}
+    .ok{color:var(--ok)} .bad{color:var(--danger)}
+    .bar{height:10px;background:#0f1218;border:1px solid #222736;border-radius:999px;overflow:hidden}
+    .fill{height:100%;background:var(--accent)}
+    .footer{opacity:.8;font-size:12px;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>⚽ Grille d'analyse rapide — Format 4x4</h1><div class="grid">
+  <!-- Inputs -->
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Équipe 1 (favori possible)</label>
+        <input id="team1" placeholder="Ex: Liverpool" />
+      </div>
+      <div>
+        <label>Équipe 2</label>
+        <input id="team2" placeholder="Ex: Tottenham" />
+      </div>
+    </div>
+
+    <div class="row-3">
+      <div>
+        <label>Cote V1</label>
+        <input id="v1" type="number" step="0.01" placeholder="1.80" />
+      </div>
+      <div>
+        <label>Cote Nul</label>
+        <input id="x" type="number" step="0.01" placeholder="8.70" />
+      </div>
+      <div>
+        <label>Cote V2</label>
+        <input id="v2" type="number" step="0.01" placeholder="2.40" />
+      </div>
+    </div>
+
+    <div class="row-3" style="margin-top:10px">
+      <div>
+        <label>Chaque équipe 4+ buts (Oui)</label>
+        <input id="bt4" type="number" step="0.001" placeholder="1.08" />
+      </div>
+      <div>
+        <label>Chaque équipe 5+ buts (Oui)</label>
+        <input id="bt5" type="number" step="0.001" placeholder="1.30" />
+      </div>
+      <div>
+        <label>Chaque équipe 6+ buts (Oui)</label>
+        <input id="bt6" type="number" step="0.001" placeholder="1.95" />
+      </div>
+    </div>
+    <div class="row-3" style="margin-top:8px">
+      <div>
+        <label>Chaque équipe 7+ buts (Oui)</label>
+        <input id="bt7" type="number" step="0.001" placeholder="3.20" />
+      </div>
+      <div>
+        <label>Chaque équipe 8+ buts (Oui) — optionnel</label>
+        <input id="bt8" type="number" step="0.001" placeholder="6.00" />
+      </div>
+      <div>
+        <label style="visibility:hidden">.</label>
+        <button class="btn" onclick="analyser()">Analyser</button>
+      </div>
+    </div>
+
+    <div class="footer muted">Astuce : en 4x4, le nul est presque toujours une illusion — concentre l'analyse sur V1/V2 et les paliers 5+/6+/7+.</div>
+  </div>
+
+  <!-- Results -->
+  <div class="card result" id="out">
+    <h2>Résultats</h2>
+    <div id="headline" class="muted">Saisis des cotes puis clique sur Analyser.</div>
+    <div id="chips" style="margin-top:8px"></div>
+    <div style="margin:10px 0">
+      <div class="bar"><div class="fill" id="barfill" style="width:0%"></div></div>
+      <div class="footer" id="bartext"></div>
+    </div>
+    <div>
+      <h3>Scores exacts proposés</h3>
+      <div class="scores" id="scores"></div>
+    </div>
+    <div style="margin-top:10px">
+      <h3>Paris à privilégier</h3>
+      <div id="bets"></div>
+    </div>
+    <div style="margin-top:10px">
+      <h3>Résumé</h3>
+      <div id="summary" class="muted"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row">
+    <button class="btn" onclick="saveNote()">💾 Enregistrer cette analyse (local)</button>
+    <button class="btn" onclick="exportJSON()">⬇️ Exporter (.json)</button>
+  </div>
+  <div class="footer">Les analyses sont stockées uniquement sur ton appareil (localStorage).</div>
+</div>
+
+<div class="card" id="history" style="display:none">
+  <h3>Historique</h3>
+  <div id="histList" class="muted"></div>
+</div>
+
+  </div><script>
+function num(id){return parseFloat(document.getElementById(id).value)}
+function txt(id){return (document.getElementById(id).value||'').trim()}
+function pct(p){return Math.max(0,Math.min(100,Math.round(p)))}
+
+function analyseRange(bt5, bt6, bt7, bt8){
+  // Base sur 5+
+  let low=10, high=12;
+  if(bt5 <= 1.40){low=11; high=13}
+  else if(bt5 >= 2.00){low=8; high=10}
+  // Ajustement via 6+
+  if(bt6 <= 2.00){high += 1}
+  else if(bt6 >= 2.60){low -= 1; high -= 1}
+  // Ajustement via 7+ et 8+
+  if(!isNaN(bt7)){
+    if(bt7 <= 3.00){high += 1}
+    if(bt7 >= 4.50){high -= 1}
+  }
+  if(!isNaN(bt8) && bt8>0){ if(bt8 <= 6.00){ high = Math.max(high,13) } else { high = Math.min(high,13) } }
+  // bornes plausibles
+  low = Math.max(7, low); high = Math.min(14, high);
+  if(low>high){const t=low;low=high;high=t}
+  return {low,high}
+}
+
+function isBalanced(v1,v2){
+  if(isNaN(v1)||isNaN(v2)) return false;
+  const ratio = v1>v2? v1/v2 : v2/v1; // 1 = égalité parfaite
+  return ratio <= 1.15; // <= +15% d'écart => match équilibré
+}
+
+function favorite(v1,v2,t1,t2){
+  if(isNaN(v1)||isNaN(v2)) return null;
+  return v1<v2 ? (t1||'Équipe 1') : (t2||'Équipe 2');
+}
+
+function proposeScores(v1,v2,bt6,bt7,range, t1, t2){
+  const bal = isBalanced(v1,v2);
+  const fav = favorite(v1,v2,t1,t2);
+  const scores=[];
+  const hi = range.high; const lo = range.low;
+  const push=(a,b)=>scores.push(`${a}-${b}`);
+
+  if(bal){
+    // match très serré
+    if(bt6<=2.0){push(7,6); push(6,6); push(6,5)}
+    else {push(6,5); push(5,5); push(6,4)}
+  } else {
+    // favori clair
+    const big = fav===t1? 'A':'B';
+    if(bt6<=2.0){ push(7,5); push(7,6); push(6,4) }
+    else { push(6,4); push(6,5); push(5,4) }
+  }
+  // Filtrer selon plage
+  function within(s){
+    const [a,b]=s.split('-').map(Number); const tot=a+b;
+    return (tot>=lo && tot<=hi);
+  }
+  const filtered = scores.filter(within);
+  // Toujours 3 scores
+  while(filtered.length<3){filtered.push('5-4')}
+  return [...new Set(filtered)].slice(0,3);
+}
+
+function betIdeas(v1,x,v2,bt5,bt6,bt7){
+  const ideas=[];
+  if(bt5 && bt5<=1.40) ideas.push('Chaque équipe 5+ buts — fiable');
+  if(bt6 && bt6<=2.00) ideas.push('Chaque équipe 6+ buts — value');
+  if(bt7 && bt7<=3.00) ideas.push('Chaque équipe 7+ buts — prise mesurée');
+  if(v1 && v1>1.65 && v1<2.05) ideas.push('Victoire Équipe 1 (cote jouable)');
+  if(v2 && v2>2.00 && v2<2.70) ideas.push('Victoire Équipe 2 outsider');
+  if(x && x>=8.0) ideas.push('Éviter le Nul (très improbable)');
+  return ideas;
+}
+
+function analyser(){
+  const t1=txt('team1')||'Équipe 1';
+  const t2=txt('team2')||'Équipe 2';
+  const v1=num('v1'), x=num('x'), v2=num('v2');
+  const bt4=num('bt4'), bt5=num('bt5'), bt6=num('bt6'), bt7=num('bt7'), bt8=num('bt8');
+
+  const fav = favorite(v1,v2,t1,t2);
+  const bal = isBalanced(v1,v2);
+  const range = analyseRange(bt5,bt6,bt7,bt8);
+  const scores = proposeScores(v1,v2,bt6,bt7,range,t1,t2);
+  const bets = betIdeas(v1,x,v2,bt5,bt6,bt7);
+
+  const probaDraw = x? (100/x) : 0; // approx simple
+  document.getElementById('headline').innerHTML = `${bal? 'Match équilibré' : 'Avantage ' + (fav||'—')} · Plage attendue: <b>${range.low}–${range.high} buts</b>`;
+
+  const chips = [];
+  chips.push(`<span class="pill">Favori: <b>${bal? '—' : fav}</b></span>`);
+  if(!isNaN(bt5)) chips.push(`<span class="tag">5+ chacun: ${bt5}</span>`);
+  if(!isNaN(bt6)) chips.push(`<span class="tag">6+ chacun: ${bt6}</span>`);
+  if(!isNaN(bt7)) chips.push(`<span class="tag">7+ chacun: ${bt7}</span>`);
+  document.getElementById('chips').innerHTML = chips.join('');
+
+  // Draw bar
+  const p = pct(probaDraw);
+  document.getElementById('barfill').style.width = (100-p)+'%';
+  document.getElementById('bartext').innerHTML = `Probabilité (approx.) du Nul: ${p}% — <span class="${p<15?'ok':'bad'}">${p<15?'faible':'attention'}</span>`;
+
+  // Scores
+  document.getElementById('scores').innerHTML = scores.map(s=>`<span class="score">${s}</span>`).join('');
+
+  // Bets
+  document.getElementById('bets').innerHTML = bets.length? bets.map(b=>`<span class="pill">${b}</span>`).join('') : '<span class="muted">Aucun évident</span>';
+
+  // Summary
+  document.getElementById('summary').innerHTML = `${bal? 'Partie serrée, privilégier double chance & paliers 6+.' : 'Favori: <b>'+fav+'</b>, viser 6-4 / 7-5 / 7-6 si 6+ est ≤2.00.'}`;
+
+  // Cache current in memory for quick save
+  window.__lastAnalysis = {t1,t2,v1,x,v2,bt4,bt5,bt6,bt7,bt8, fav, bal, range, scores, bets, ts: Date.now()};
+}
+
+function saveNote(){
+  const a = window.__lastAnalysis; if(!a){alert('Fais d\'abord une analyse.'); return}
+  const key='v4x4_history';
+  const arr = JSON.parse(localStorage.getItem(key)||'[]');
+  arr.unshift(a);
+  localStorage.setItem(key, JSON.stringify(arr).slice(0,200000));
+  renderHistory();
+}
+
+function exportJSON(){
+  const a = window.__lastAnalysis; if(!a){alert('Rien à exporter.'); return}
+  const blob = new Blob([JSON.stringify(a,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const aTag = document.createElement('a');
+  aTag.href=url; aTag.download=`analyse_${(a.t1||'eq1')}_vs_${(a.t2||'eq2')}.json`;
+  document.body.appendChild(aTag); aTag.click(); aTag.remove(); URL.revokeObjectURL(url);
+}
+
+function renderHistory(){
+  const key='v4x4_history';
+  const arr = JSON.parse(localStorage.getItem(key)||'[]');
+  const cont = document.getElementById('history');
+  const list = document.getElementById('histList');
+  if(arr.length===0){cont.style.display='none'; return}
+  cont.style.display='block';
+  list.innerHTML = arr.map(it=>{
+    const d = new Date(it.ts);
+    const when = d.toLocaleString();
+    return `<div style="padding:8px 0;border-bottom:1px solid #232734">
+      <div><b>${it.t1}</b> vs <b>${it.t2}</b> · ${it.range.low}–${it.range.high} buts</div>
+      <div class="muted">Scores: ${it.scores.join(' · ')}</div>
+      <div class="muted" style="font-size:12px">${when}</div>
+    </div>`
+  }).join('');
+}
+
+renderHistory();
+</script></body>
+</html>
